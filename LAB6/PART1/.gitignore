@@ -1,0 +1,19 @@
+# Simulator, waveform, and debug output. Keep RTL, vectors, VIP, and test sources.
+/build/
+/logs/
+/csrc/
+/simv*
+*.vdb/
+*.fsdb
+*.vcd
+*.fst
+*.log
+ucli.key
+novas.conf
+novas.rc
+verdi_config_file
+verdiLog/
+vdCov.conf
+vdCovLog/
+__pycache__/
+*.pyc
