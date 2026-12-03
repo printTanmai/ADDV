@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
 
-// RAM-backed wrapper for the two-bank A, B, and C matrices.
+// RAM wrapper for the two-bank A, B, and C matrices.
 module matmul_8x8_with_ram (
     input  logic        clk,
     input  logic        reset,
@@ -38,7 +38,7 @@ module matmul_8x8_with_ram (
     assign c_we_0 = {4{c_valid_0 && start_mat_mul && !reset}};
     assign c_we_1 = {4{c_valid_1 && start_mat_mul && !reset}};
 
-    // APB controls the array lifecycle.
+    // Connect the APB-controlled array.
     matmul_8x8_systolic u_array (
         .clk(clk), .reset(reset), .pe_reset(pe_reset),
         .start_mat_mul(start_mat_mul), .done_mat_mul(done_mat_mul),

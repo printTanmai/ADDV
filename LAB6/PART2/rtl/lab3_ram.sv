@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
 
-// Synchronous 1K x 32 dual-port RAM. Contents are not reset.
+// Synchronous dual-port 1K x 32 RAM; contents are not reset.
 module lab3_ram (
     input  logic        clk,
     input  logic [9:0]  addr0,
@@ -14,7 +14,7 @@ module lab3_ram (
 );
     logic [31:0] ram [0:1023];
 
-    // Accelerator port; reads return old data during a write.
+    // Accelerator port; reads return old data during writes.
     always @(posedge clk) begin
         for (integer lane = 0; lane < 4; lane = lane + 1)
             if (we0[lane])

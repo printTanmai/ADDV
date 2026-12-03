@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
 
-// Part 2 top: APB control and the array, with matrix RAMs external.
+// APB-controlled 8x8 accelerator with external A, B, and C memories.
 module matmul_apb_mem_top (
     input logic PCLK, PRESETn,
     input logic [15:0] PADDR, PWDATA,

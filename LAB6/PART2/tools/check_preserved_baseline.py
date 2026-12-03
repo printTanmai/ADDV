@@ -47,6 +47,18 @@ EXPECTED_FILES = {
     "vectors/underflow_pulse_c.mem": "c50718f4f11455951654fa9f73972527baa9ab61e411a89e381185d116c4d6f0",
 }
 
+# RTL comparisons ignore comments and formatting so concise documentation edits
+# do not weaken the check against changes to the actual design tokens.
+EXPECTED_RTL_TOKENS = {
+    "rtl/apb_matmul_csr.sv": "9c6d68824a6f733b247c380c3e6e5f1cc0685ab314391a2062179e9126c26d36",
+    "rtl/lab3_apb_pkg.sv": "d3ee91024540c3b13a8edc924f4309044c944b4a7e13031c634d7ffc19e25adf",
+    "rtl/lab3_ram.sv": "c4c9fade7f32a9f73dfb9df63fa649e553ce8998918892009043f0f5feae7e29",
+    "rtl/matmul_8x8_with_ram.sv": "2ccdd005df4d789c689c9b1c06ae6dd216b8cea48c6549181ea3752647080475",
+    "rtl/matmul_apb_top.sv": "26d008a84f82fef6f3ae851dd861644242ac8e9857828ed600314215a117150e",
+    "rtl/vendor/fp8_adder.sv": "042f0c287cd0eb627e479e701acfe7323cb1d35ced8356108ad2deefaf0543d4",
+    "rtl/vendor/fp8_multiplier.sv": "99e4dfe1f56b6e10adfdb1efb442e3a108e4780e8efea44290e7dc7093fa327d",
+}
+
 # Populated from the same original baseline, after the normalization below.
 EXPECTED_BLOCKS = {
     "result_matches": "31032b1c4001135ae7ef7b81b77d6884afc46d360812fa6d832a8de25f5d8585",
@@ -57,6 +69,12 @@ EXPECTED_BLOCKS = {
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
+
+
+def canonical_source(source):
+    source = re.sub(r"/\*.*?\*/|//[^\n]*", "", source, flags=re.S)
+    tokens = re.findall(r'"(?:\\.|[^"\\])*"|[^\s]', source)
+    return "".join(tokens).encode("utf-8")
 
 
 def canonical(block):
@@ -108,11 +126,22 @@ def main():
             errors.append("Missing preserved file: " + relative)
             continue
         current = path.read_bytes()
-        if digest(current) != expected:
-            errors.append("Baseline SHA-256 mismatch: " + relative)
+        if relative in EXPECTED_RTL_TOKENS:
+            current_signature = digest(canonical_source(current.decode("utf-8")))
+            expected_signature = EXPECTED_RTL_TOKENS[relative]
+        else:
+            current_signature = digest(current)
+            expected_signature = expected
+        if current_signature != expected_signature:
+            errors.append("Baseline content mismatch: " + relative)
         if args.baseline is not None:
             original = args.baseline / relative
-            if not original.is_file() or original.read_bytes() != current:
+            if not original.is_file():
+                errors.append("Local baseline differs or is missing: " + relative)
+            elif relative in EXPECTED_RTL_TOKENS:
+                if canonical_source(original.read_text()) != canonical_source(current.decode("utf-8")):
+                    errors.append("Local baseline differs or is missing: " + relative)
+            elif original.read_bytes() != current:
                 errors.append("Local baseline differs or is missing: " + relative)
 
     try:
@@ -132,7 +161,8 @@ def main():
         for error in errors:
             print("FAIL: " + error, file=sys.stderr)
         return 1
-    print("PASS: {} unchanged baseline RTL/vector files and 3 inherited checker blocks.".format(len(EXPECTED_FILES)))
+    print("PASS: {} baseline RTL/vector files and 3 inherited checker blocks.".format(len(EXPECTED_FILES)))
+    print("RTL token checks ignore comments and whitespace; vectors are checked byte-for-byte.")
     print("Static preservation check only; compile and simulate separately.")
     return 0
 

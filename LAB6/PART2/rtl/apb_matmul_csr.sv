@@ -1,6 +1,8 @@
 `timescale 1ns/1ps
 
-// Zero-wait APB control for the core's level-sensitive start input.
+// Zero-wait APB slave and per-operation lifecycle controller.
+// A completed START write is a command. The existing systolic core instead
+// requires start_mat_mul to remain HIGH for the entire operation.
 module apb_matmul_csr (
     input  logic        PCLK,
     input  logic        PRESETn,
@@ -43,7 +45,8 @@ module apb_matmul_csr (
     assign start_accept = write_access && !busy &&
                           (PADDR == REG_CONTROL) && PWDATA[0];
 
-    // Drive read data before the zero-wait access completes.
+    // Read data is valid BEFORE the access completion edge. Generating it only
+    // in a posedge block would be one edge too late when PREADY is tied high.
     always_comb begin
         PRDATA = 16'h0000;
         if (PRESETn && PSEL && !PWRITE) begin
@@ -74,7 +77,8 @@ module apb_matmul_csr (
             address_stride_b <= 8'd1;
             address_stride_c <= 8'd1;
         end else begin
-            // Ignore configuration and START writes while busy.
+            // Protect the in-flight operation. A write while busy completes
+            // on APB but has no effect, including a repeated START command.
             if (write_access && !busy) begin
                 case (PADDR)
                     REG_ADDR_A:   address_mat_a    <= PWDATA[9:0];
@@ -96,13 +100,16 @@ module apb_matmul_csr (
                     end
                 end
                 PREP: begin
-                    // Hold reset for one edge before raising core_start.
+                    // A full clock edge resets the PE accumulators and
+                    // preloads memory address logic before core_start rises.
                     launch_state <= RUN;
                 end
                 RUN: begin
                     flags_sticky <= flags_sticky | {15'b0, core_exception};
                     if (core_done) begin
-                        // Latch completion so software can poll after the pulse.
+                        // The team Part 3 completion pulse follows the final
+                        // valid result write. Latch it so software can poll
+                        // after completion without missing the one-cycle pulse.
                         done_sticky  <= 1'b1;
                         launch_state <= IDLE;
                     end

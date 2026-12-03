@@ -110,7 +110,7 @@ package matrix_mem_pkg;
                 if (vif.reset) begin
                     if (mode == MEM_READ) vif.data <= '0;
                 end else begin
-                    // Snapshot the bus before get_next_item can yield.
+                    // Snapshot the bus before the item is requested.
                     request_addr = vif.addr;
                     request_data = vif.data;
                     request_enable = vif.enable;

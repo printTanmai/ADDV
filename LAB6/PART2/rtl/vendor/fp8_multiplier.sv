@@ -80,11 +80,11 @@ module fp8_multiplier (
         else begin
             mantissa_product = mantissa_a * mantissa_b;
 
-            // Combine the two stored exponents and remove both biases.
+            // Stored exponents use bias 3, so the product exponent is Ea + Eb - 6.
             exponent_work = $signed({1'b0, a[6:4]}) +
                             $signed({1'b0, b[6:4]}) - 6;
 
-            // Normalize products at least 2.0.
+            // Normalize products at least 2.0 with a right shift.
             if (mantissa_product[9] == 1'b1) begin
                 significand_keep = mantissa_product >> 5;
                 remainder        = mantissa_product & 10'h01F;
@@ -97,7 +97,7 @@ module fp8_multiplier (
                 halfway          = 8;
             end
 
-            // Flush values below the minimum normal magnitude (0.25).
+            // Flush results below 0.25 before rounding; denormals are unsupported.
             exponent_field_before_rounding = exponent_work + 3;
 
             if (exponent_field_before_rounding <= 0) begin
