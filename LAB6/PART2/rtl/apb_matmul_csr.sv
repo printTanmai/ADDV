@@ -1,8 +1,6 @@
 `timescale 1ns/1ps
 
-// Zero-wait APB slave and per-operation lifecycle controller.
-// A completed START write is a command. The existing systolic core instead
-// requires start_mat_mul to remain HIGH for the entire operation.
+// Zero-wait APB control for the core's level-sensitive start input.
 module apb_matmul_csr (
     input  logic        PCLK,
     input  logic        PRESETn,
@@ -98,16 +96,13 @@ module apb_matmul_csr (
                     end
                 end
                 PREP: begin
-                    // A full clock edge resets the PE accumulators and
-                    // preloads memory address logic before core_start rises.
+                    // Hold reset for one edge before raising core_start.
                     launch_state <= RUN;
                 end
                 RUN: begin
                     flags_sticky <= flags_sticky | {15'b0, core_exception};
                     if (core_done) begin
-                        // The team Part 3 completion pulse follows the final
-                        // valid result write. Latch it so software can poll
-                        // after completion without missing the one-cycle pulse.
+                        // Latch completion so software can poll after the pulse.
                         done_sticky  <= 1'b1;
                         launch_state <= IDLE;
                     end
